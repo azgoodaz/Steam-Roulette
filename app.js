@@ -43,18 +43,7 @@ const rerolled = new Set();
 theme = applyTheme(state.theme, state.vision);
 
 const save = () => chrome.storage.local.set(state);
-let fade;
-// Confirmations disappear after 4 seconds; errors and instructions stay put
-const say = text => {
-  clearTimeout(fade);
-  $('status').textContent = $('dialogStatus').textContent = text;
-  if (/^(Stats reset|Collections imported|Key and SteamID64 removed|Saved)/.test(text)) {
-    fade = setTimeout(() => {
-      $('dialogStatus').textContent = '';
-      $('status').textContent = `${eligible().length} games in the roulette.`;
-    }, 4000);
-  }
-};
+const say = text => { $('status').textContent = $('dialogStatus').textContent = text; };
 // Kept apart from collections so exports can never include the key
 let { settings = {} } = await chrome.storage.local.get('settings');
 const toggle = (list, id) => list.includes(id) ? list.splice(list.indexOf(id), 1) : list.push(id);
@@ -524,20 +513,3 @@ $('historyButton').onclick = () => {
 const markFilter = () => document.querySelector('.filter').classList.toggle('active', $('filter').value !== 'all');
 $('filter').addEventListener('change', markFilter);
 markFilter();
-
-// Pop-up settings: icon tabs with short labels, and an X to close
-if (isPopup) {
-  const ICONS = {
-    tabAbout: ['About', 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 11v6M12 7v1'],
-    tabCollections: ['Collections', 'M4 6h16M4 12h16M4 18h10'],
-    tabWheel: ['Display', 'M3 5h18v11H3zM8 20h8M12 16v4'],
-    tabBackup: ['Backup', 'M8 20V5L4 9M16 4v15l4-4'],
-    tabDev: ['Developer', 'M9 7l-5 5 5 5M15 7l5 5-5 5']
-  };
-  for (const tab of tabs) {
-    const [label, path] = ICONS[tab.dataset.tab];
-    tab.replaceChildren(glyph(path), el('span', { textContent: label }));
-  }
-  $('close').textContent = '✕';
-  $('close').ariaLabel = 'Close settings';
-}

@@ -117,16 +117,3 @@ html.popup { width: 420px; overflow: hidden; scrollbar-gutter: auto; }
 
 /* Room for the wheel pointer, which sits above the wheel */
 .popup .toolbar { margin: 6px 0 16px; }
-
-/* Pop-up settings fill the window */
-#dialogStatus { min-height: 1.5em; }
-.popup #settings { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 12px; border: 0; border-radius: 0; font-size: 14px; }
-.popup #settings h2 { margin: 8px 0; font-size: 16px; }
-.popup #settings > .row:first-child h2 { margin-right: auto; font-size: 20px; }
-.popup #close { padding: 4px 10px; }
-.popup [role=tablist] { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
-.popup [role=tab] { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; }
-.popup [role=tab][aria-selected=true] { border-bottom-color: var(--gold); }
-.popup [role=tab] .glyph { width: 18px; height: 18px; }
-.popup #settings [role=tabpanel] button:not(.tip):not(.link) { padding: 5px 10px; }
-.popup #settings li { padding: 3px 0; }
