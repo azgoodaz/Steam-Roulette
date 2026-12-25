@@ -87,3 +87,9 @@ export async function signIn() {
   if (!/is_valid\s*:\s*true/.test(await check.text())) throw new Error('Steam could not verify the sign-in.');
   return id;
 }
+
+// Players in this game on Steam right now; no key needed
+export async function playerCount(appid) {
+  const data = await getJSON(`${API}/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid=${appid}`);
+  return data?.response?.player_count ?? null;
+}

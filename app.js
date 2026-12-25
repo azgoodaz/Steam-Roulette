@@ -1,15 +1,19 @@
-import { fetchLibrary, smallCapsule, signIn } from './steam.js';
+import { applyTheme } from './themes.js';
+import { playerCount, fetchLibrary, smallCapsule, signIn } from './steam.js';
 
 const $ = id => document.getElementById(id);
 const isPopup = location.search === '?popup';
 document.documentElement.classList.toggle('popup', isPopup);
-const COLORS = ['#ffc53d', '#ff6b8b', '#4ad0c4', '#8f7bff'];
+let theme;
 const state = {
   games: [],
   ignored: [],
   stats: {},
   spins: 0,
   filter: 'all',
+  theme: 'purple',
+  vision: '',
+  history: [],
   pending: null, // spun game not yet played, ignored or skipped
   mystery: true,
   hideSpin: false,
@@ -18,7 +22,7 @@ const state = {
     { name: 'Completed Single Player', enabled: false, games: [] },
     { name: 'Fun Games', enabled: true, games: [] }
   ],
-  ...await chrome.storage.local.get(['games', 'ignored', 'collections', 'stats', 'mystery', 'spins', 'hideSpin', 'hideFinder', 'pending', 'filter'])
+  ...await chrome.storage.local.get(['games', 'ignored', 'collections', 'stats', 'mystery', 'spins', 'hideSpin', 'hideFinder', 'pending', 'filter', 'theme', 'vision', 'history'])
 };
 let current = null, spinning = false, turn = 0, fromSpin = false, slicesShown = [];
 const JOKES = [
@@ -36,6 +40,7 @@ function renderStats(id) {
   $('joke').textContent = skips ? tier[Math.floor(Math.random() * tier.length)] : '';
 }
 const rerolled = new Set();
+theme = applyTheme(state.theme, state.vision);
 
 const save = () => chrome.storage.local.set(state);
 const say = text => { $('status').textContent = $('dialogStatus').textContent = text; };
@@ -74,9 +79,9 @@ function draw(slices) {
   if (state.mystery) {
     ctx.beginPath();
     ctx.arc(420, 420, 410, 0, 2 * Math.PI);
-    ctx.fillStyle = '#8f7bff';
+    ctx.fillStyle = theme.mystery;
     ctx.fill();
-    ctx.fillStyle = '#ffc53d';
+    ctx.fillStyle = theme.mark;
     ctx.font = '700 600px system-ui';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -90,11 +95,11 @@ function draw(slices) {
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.arc(0, 0, 410, 0, step);
-    ctx.fillStyle = COLORS[(i + (n % 4 === 1 && i === n - 1 ? 1 : 0)) % 4];
+    ctx.fillStyle = theme.wheel[(i + (n % 4 === 1 && i === n - 1 ? 1 : 0)) % 4];
     ctx.fill();
     ctx.rotate(step / 2);
     const label = slices[i]?.name ?? '';
-    ctx.fillStyle = '#171430';
+    ctx.fillStyle = theme.label;
     ctx.font = '600 26px system-ui';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
@@ -124,7 +129,6 @@ function spin() {
   turn += 360 * 5 + ((360 - center - turn % 360) + 360) % 360;
   $('wheel').style.transform = `rotate(${turn}deg)`;
   const wait = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 4100;
-  setTimeout(expand, Math.max(0, wait - 350)); // open up just before the reveal
   setTimeout(() => {
     spinning = false;
     $('spin').disabled = false;
@@ -134,16 +138,18 @@ function spin() {
 }
 
 async function show(game, spun = false) {
-  expand();
-  if (isPopup) document.documentElement.classList.add('spun');
   current = game;
   fromSpin = spun;
-  if (spun) { state.pending = game.id; save(); }
+  if (spun) {
+    state.pending = game.id;
+    state.history = [game.id, ...state.history.filter(id => id !== game.id)].slice(0, 10);
+    save();
+  }
   renderStats(game.id);
-  if (isPopup) setTimeout(() => $('result').scrollIntoView({ block: 'nearest' }));
   $('result').hidden = false;
   $('name').textContent = game.name;
-  $('played').textContent = game.minutes ? `${(game.minutes / 60).toFixed(1)} hours played` : 'Never played';
+  renderPlayed(game, null);
+  playerCount(game.id).then(n => { if (current === game) renderPlayed(game, n); }).catch(() => {});
   $('play').href = `steam://run/${game.id}`;
   $('art').hidden = $('storeText').hidden = true;
   $('store').href = `https://store.steampowered.com/app/${game.id}/`;
@@ -186,8 +192,12 @@ function changed() { save(); render(); say(`${eligible().length} games in the ro
 async function sync() {
   $('sync').disabled = $('saveDev').disabled = true;
   say('Syncing…');
+  $('sync').classList.add('busy');
+  const turned = new Promise(done => setTimeout(done, 800)); // at least one full turn
   try { state.games = await fetchLibrary(settings); changed(); }
   catch (err) { say(err.message); }
+  await turned;
+  $('sync').classList.remove('busy');
   $('sync').disabled = $('saveDev').disabled = false;
 }
 $('sync').onclick = sync;
@@ -257,7 +267,12 @@ $('search').oninput = () => {
   const q = $('search').value.trim().toLowerCase();
   const found = q ? state.games.filter(g => g.name.toLowerCase().includes(q)).slice(0, 15) : [];
   $('matches').replaceChildren(...found.map(g => el('li', {},
-    el('button', { className: 'link', textContent: g.name, onclick: () => { if (!spinning) show(g); } }))));
+    el('button', { className: 'link', textContent: g.name, onclick: () => {
+      if (spinning) return;
+      $('search').value = '';
+      $('matches').replaceChildren();
+      show(g);
+    } }))));
 };
 $('export').onclick = () => {
   const data = { app: 'steam-roulette', version: 1, collections: state.collections, ignored: state.ignored, stats: state.stats };
@@ -408,14 +423,6 @@ if (state.pending != null && (await chrome.runtime.getContexts({ contextTypes: [
   save();
 }
 
-// Grows the pop-up to full height once, easing from whatever height it has now
-function expand() {
-  const body = document.body;
-  if (!isPopup || body.style.minHeight) return;
-  body.style.minHeight = `${body.offsetHeight}px`;
-  body.offsetHeight; // apply the starting height before animating
-  body.style.minHeight = '600px';
-}
 
 $('filter').value = state.filter;
 $('filter').onchange = () => { state.filter = $('filter').value; rerolled.clear(); changed(); };
@@ -458,3 +465,51 @@ $('reset').onclick = () => {
   if (current) renderStats(current.id);
   say('Stats reset.');
 };
+
+function setLook() {
+  state.theme = $('theme').value;
+  state.vision = $('vision').value;
+  $('theme').disabled = Boolean(state.vision);
+  theme = applyTheme(state.theme, state.vision);
+  draw(slicesShown);
+}
+$('theme').value = state.theme;
+$('vision').value = state.vision;
+$('theme').disabled = Boolean(state.vision);
+$('theme').onchange = $('vision').onchange = () => { setLook(); save(); };
+
+const CLOCK = 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7v5l3 2';
+const PERSON = 'M12 4a4 4 0 1 0 0 8 4 4 0 1 0 0-8M4 21c0-4 4-6 8-6s8 2 8 6';
+function glyph(d) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'glyph');
+  path.setAttribute('d', d);
+  svg.append(path);
+  return svg;
+}
+// Pop-up: icons and short text. Full page: written out.
+function renderPlayed(game, players) {
+  const hours = ((game.minutes || 0) / 60).toFixed(1);
+  const online = players == null ? null : players.toLocaleString();
+  if (!isPopup) {
+    const played = game.minutes ? `${hours} hours played` : 'Never played';
+    return void ($('played').textContent = online == null ? played : `${played} | ${online} online players`);
+  }
+  $('played').replaceChildren(glyph(CLOCK), ` ${hours} hours`);
+  if (online != null) $('played').append(' | ', glyph(PERSON), ` ${online} online`);
+}
+
+$('historyButton').onclick = () => {
+  const games = state.history.map(id => state.games.find(g => g.id === id)).filter(Boolean);
+  $('historyList').replaceChildren(...games.map(g => el('li', {}, el('button', {
+    className: 'link', textContent: g.name,
+    onclick: () => { if (spinning) return; $('historyDialog').close(); show(g); }
+  }))));
+  if (!games.length) $('historyList').append(el('li', { textContent: 'No spins yet.' }));
+  $('historyDialog').showModal();
+};
+const markFilter = () => document.querySelector('.filter').classList.toggle('active', $('filter').value !== 'all');
+$('filter').addEventListener('change', markFilter);
+markFilter();

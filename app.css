@@ -9,7 +9,7 @@ button, input, .primary { font: inherit; color: var(--text); background: var(--p
 button, .primary { cursor: pointer; }
 button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-.primary { background: var(--gold); border-color: var(--gold); color: #201700; font-weight: 700; text-decoration: none; }
+.primary { background: var(--gold); border-color: var(--gold); color: var(--ink); font-weight: 700; text-decoration: none; }
 main { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 32px; }
 .stage { display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .wheel { position: relative; width: 100%; max-width: 420px; }
@@ -38,7 +38,6 @@ dialog h2 { margin-right: auto; }
 article { margin: 0 auto 24px; }
 aside { padding-top: 8px; }
 .popup body { width: 420px; max-height: 600px; overflow-y: auto; padding: 12px; }
-.popup body:has(#settings[open]) { min-height: 600px; }
 .popup aside { padding-top: 0; }
 .popup aside:not(:has(> :not([hidden]))) { display: none; }
 .popup article { margin-bottom: 0; }
@@ -61,11 +60,60 @@ button.wheel { padding: 0; border: 0; background: none; border-radius: 50%; }
 .popup fieldset { margin-top: 6px; display: block; }
 .popup #member { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .popup #member label { margin: 0; }
-/* After the first spin the height stays put and the result keeps its space */
-.popup body { transition: min-height .35s ease; }
-@media (prefers-reduced-motion: reduce) { .popup body { transition: none; } }
-.popup.spun article[hidden] { display: block; visibility: hidden; }
-.popup.spun #art[hidden] { display: inline-block; visibility: hidden; }
 select { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
 .popup select { padding: 2px 8px; }
 #store { display: inline-block; }
+
+.toolbar { display: flex; gap: 8px; margin: 0 0 16px; }
+#finder { position: relative; flex: 1; }
+#matches { position: absolute; z-index: 5; left: 0; right: 0; max-height: 240px; overflow-y: auto; background: var(--panel); }
+#matches li { padding: 2px 8px; }
+.icon svg { display: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+.popup .icon svg { display: block; }
+.popup .icon span { display: none; }
+.popup header .icon { padding: 6px; }
+.popup h1 { width: auto; }
+.popup .toolbar { margin: 6px 0 0; }
+.popup #matches { max-height: 180px; }
+.busy svg { animation: turn .8s linear infinite; }
+.busy:disabled { opacity: 1; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.tipline { position: relative; display: flex; align-items: center; gap: 8px; }
+.tipline label { margin: 0; }
+button.tip { width: 20px; height: 20px; padding: 0; border-radius: 50%; font-size: 12px; line-height: 1; cursor: help; flex: none; }
+.tip:hover::after, .tip:focus::after { content: attr(data-tip); position: absolute; z-index: 20; top: 100%; left: 0; right: 0; padding: 8px 10px; background: var(--panel); border: 1px solid var(--gold); border-radius: 6px; font-size: 13px; line-height: 1.4; text-align: left; }
+#snow { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 30; }
+#snow i { position: absolute; top: -10px; border-radius: 50%; background: #fff; opacity: .7; animation: fall linear infinite; }
+@keyframes fall { to { transform: translate(24px, 105vh); } }
+@media (prefers-reduced-motion: reduce) { #snow, .busy svg { animation: none; } #snow { display: none; } }
+
+/* Fixed pop-up height, so nothing resizes while spinning */
+.popup body { height: 600px; }
+html { scrollbar-gutter: stable; }
+#status { min-height: 1.5em; }
+.disc { display: block; overflow: hidden; border-radius: 50%; }
+#placeholder { max-width: 420px; min-height: 260px; margin: 0 auto; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--dim); border: 2px dashed var(--line); border-radius: 10px; }
+.popup #placeholder { min-height: 180px; }
+article:not([hidden]) + #placeholder { display: none; }
+.glyph { width: 14px; height: 14px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 2; }
+.filter { position: relative; display: inline-flex; }
+.filter svg { display: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+.popup .filter { padding: 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.popup .filter svg { display: block; }
+.popup .filter select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.popup .filter.active { border-color: var(--gold); color: var(--gold); }
+.popup .filter:focus-within { outline: 3px solid var(--gold); }
+.toolbar:has(#finder[hidden]) { display: none; }
+#historyDialog { width: min(420px, 94vw); }
+#historyList { padding-left: 24px; }
+#historyList button { width: 100%; }
+
+/* Keep everything inside the pop-up's width; only the body scrolls */
+html.popup { width: 420px; overflow: hidden; scrollbar-gutter: auto; }
+.popup body { margin: 0; overflow-x: hidden; scrollbar-gutter: stable; }
+.popup #placeholder { min-height: 260px; }
+/* A wide select aligned right opens its list on screen; clipping keeps only the funnel clickable */
+.popup .filter select { inset: 0 0 0 auto; width: 190px; clip-path: inset(0 0 0 calc(100% - 34px)); }
+
+/* Room for the wheel pointer, which sits above the wheel */
+.popup .toolbar { margin: 6px 0 16px; }

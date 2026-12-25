@@ -11,18 +11,27 @@
 <header>
   <h1>Steam Roulette</h1>
   <button id="signin">Sign in through Steam</button>
-  <button id="sync">Sync library</button>
-  <button id="openSettings">Settings</button>
-</header>
-<p id="status" role="status"></p>
-<main>
-  <section class="stage">
+  <span class="filter" title="Quick filter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>
     <select id="filter" aria-label="Quick filter">
       <option value="all">All games</option>
       <option value="never">Never played</option>
       <option value="short">Under 2 hours played</option>
     </select>
-    <button id="wheelButton" class="wheel" aria-label="Spin the wheel" title="Press the wheel to spin"><canvas id="wheel" width="840" height="840" aria-hidden="true"></canvas></button>
+  </span>
+  <button id="historyButton" class="icon" title="Spin history" aria-label="Spin history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v5h5M12 8v4l3 2"/></svg><span>Spin History</span></button>
+  <button id="sync" class="icon" title="Sync library" aria-label="Sync library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>Sync library</span></button>
+  <button id="openSettings" class="icon" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="8" stroke-width="3" stroke-dasharray="3.14 3.14"/></svg><span>Settings</span></button>
+</header>
+<p id="status" role="status"></p>
+<div class="toolbar">
+  <div id="finder">
+    <input id="search" type="search" placeholder="Find a game" aria-label="Find a game">
+    <ul id="matches"></ul>
+  </div>
+</div>
+<main>
+  <section class="stage">
+    <button id="wheelButton" class="wheel" aria-label="Spin the wheel" title="Press the wheel to spin"><span class="disc"><canvas id="wheel" width="840" height="840" aria-hidden="true"></canvas></span></button>
     <button id="spin" class="primary">Spin the wheel</button>
   </section>
   <aside>
@@ -39,11 +48,7 @@
       </div>
       <fieldset><legend>In collections</legend><div id="member"></div></fieldset>
     </article>
-    <div id="finder">
-    <h2>Find a game</h2>
-    <input id="search" type="search" placeholder="Search your library">
-    <ul id="matches"></ul>
-    </div>
+    <div id="placeholder">Spin the wheel to find your next game.</div>
   </aside>
 </main>
 <dialog id="settings" aria-label="Settings">
@@ -62,20 +67,22 @@
     <details><summary>Ignored games (<span id="ignoredCount">0</span>)</summary><ul id="ignored"></ul></details>
   </section>
   <section id="tabWheel" role="tabpanel" hidden>
-    <p><label><input id="mystery" type="checkbox"> Mystery wheel (one big “?”)</label></p>
-    <p>Untick to show game names on the wheel.</p>
+    <p class="tipline"><label><input id="mystery" type="checkbox"> Mystery wheel (one big “?”)</label><button type="button" class="tip" data-tip="Untick to show game names on the wheel." aria-label="Untick to show game names on the wheel.">i</button></p>
     <p><label><input id="hideSpin" type="checkbox"> Hide the “Spin the wheel” button</label></p>
     <p><label><input id="hideFinder" type="checkbox"> Hide “Find a game”</label></p>
-    <p><label><input id="popupMode" type="checkbox"> Open as a pop-up</label></p>
-    <p>The toolbar icon then opens the roulette over whatever site you’re on.</p>
+    <p class="tipline"><label><input id="popupMode" type="checkbox"> Open as a pop-up</label><button type="button" class="tip" data-tip="The toolbar icon opens the roulette over whatever site you’re on." aria-label="The toolbar icon opens the roulette over whatever site you’re on.">i</button></p>
+    <h2>Themes</h2>
+    <p><label>Theme <select id="theme"><option value="purple">Purple (default)</option><option value="steam">Steam</option><option value="winter">Winter</option></select></label></p>
+    <h2>Accessibility</h2>
+    <p class="tipline"><label>Colour vision <select id="vision"><option value="">Off</option><option value="deuteranopia">Deuteranopia (green-weak)</option><option value="protanopia">Protanopia (red-weak)</option><option value="tritanopia">Tritanopia (blue-yellow)</option><option value="contrast">High contrast</option></select></label><button type="button" class="tip" data-tip="While a mode is on, the theme selector is disabled." aria-label="While a mode is on, the theme selector is disabled.">i</button></p>
   </section>
   <section id="tabBackup" role="tabpanel" hidden>
-    <p>Back up your collections and ignored games. Your Steam key is never included.</p>
+    <p class="tipline"><span>Backup</span><button type="button" class="tip" data-tip="Saves your collections, ignored games and stats. Your Steam key is never included." aria-label="Saves your collections, ignored games and stats. Your Steam key is never included.">i</button></p>
     <div class="row"><button id="export">Export collections</button><button id="import">Import collections</button></div>
     <input id="file" type="file" accept=".json" hidden>
   </section>
   <section id="tabDev" role="tabpanel" hidden>
-    <p><a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noreferrer">Get a Steam Web API key</a>. It is stored unencrypted in this browser profile and sent only to Steam.</p>
+    <p class="tipline"><a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noreferrer">Get a Steam Web API key</a> <button type="button" class="tip" data-tip="Your key is stored unencrypted in this browser profile and sent only to Steam." aria-label="Your key is stored unencrypted in this browser profile and sent only to Steam.">i</button></p>
     <label class="field">Steam key <input id="key" type="password" autocomplete="off" spellcheck="false"></label>
     <label class="field">SteamID64 (optional) <input id="steamid" inputmode="numeric" placeholder="Blank uses your Steam sign-in"></label>
     <div class="row"><button id="saveDev" class="primary">Save and sync</button><button id="forget">Remove key and ID</button></div>
@@ -93,6 +100,10 @@
 <dialog id="confirm" aria-labelledby="confirmText">
   <p id="confirmText">Do you want to reroll / skip this game?</p>
   <form method="dialog" class="row"><button value="keep" autofocus>Keep it</button><button value="skip" class="primary">Reroll</button></form>
+</dialog>
+<dialog id="historyDialog" aria-label="Spin history">
+  <div class="row"><h2>Last 10 spins</h2><form method="dialog"><button>Close</button></form></div>
+  <ol id="historyList"></ol>
 </dialog>
 <script type="module" src="app.js"></script>
 </body>
