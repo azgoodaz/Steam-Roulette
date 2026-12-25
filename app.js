@@ -9,6 +9,7 @@ const state = {
   ignored: [],
   stats: {},
   spins: 0,
+  pending: null, // spun game not yet played, ignored or skipped
   mystery: true,
   hideSpin: false,
   hideFinder: false,
@@ -16,7 +17,7 @@ const state = {
     { name: 'Completed Single Player', enabled: false, games: [] },
     { name: 'Fun Games', enabled: true, games: [] }
   ],
-  ...await chrome.storage.local.get(['games', 'ignored', 'collections', 'stats', 'mystery', 'spins', 'hideSpin', 'hideFinder'])
+  ...await chrome.storage.local.get(['games', 'ignored', 'collections', 'stats', 'mystery', 'spins', 'hideSpin', 'hideFinder', 'pending'])
 };
 let current = null, spinning = false, turn = 0, fromSpin = false, slicesShown = [];
 const JOKES = [
@@ -109,7 +110,9 @@ function spin() {
   const winner = pool[Math.floor(Math.random() * pool.length)];
   const slices = shuffle([winner, ...shuffle(pool.filter(g => g !== winner)).slice(0, 11)]);
   draw(slices);
+  if (isPopup) document.documentElement.classList.add('spun');
   spinning = true;
+  settle();
   state.spins++;
   save();
   $('result').hidden = true;
@@ -129,8 +132,10 @@ function spin() {
 }
 
 async function show(game, spun = false) {
+  if (isPopup) document.documentElement.classList.add('spun');
   current = game;
   fromSpin = spun;
+  if (spun) { state.pending = game.id; save(); }
   renderStats(game.id);
   if (isPopup) setTimeout(() => $('result').scrollIntoView({ block: 'nearest' }));
   $('result').hidden = false;
@@ -212,12 +217,10 @@ $('forget').onclick = async () => {
 };
 $('spin').onclick = () => { rerolled.clear(); spin(); };
 $('reroll').onclick = () => {
-  // Only a spun result counts as a skip, not a game opened from search
-  if (fromSpin) { statsFor(current.id).skips++; save(); }
   rerolled.add(current.id);
   spin();
 };
-$('play').onclick = () => { statsFor(current.id).plays++; save(); renderStats(current.id); };
+$('play').onclick = () => { statsFor(current.id).plays++; resolve(); renderStats(current.id); };
 $('mystery').checked = state.mystery;
 $('mystery').onchange = () => { state.mystery = $('mystery').checked;
   save();
@@ -237,7 +240,7 @@ $('signin').onclick = async () => {
     sync();
   } catch (err) { say(`Steam sign-in didn’t finish: ${err.message}`); }
 };
-$('ignore').onclick = () => { toggle(state.ignored, current.id); changed(); };
+$('ignore').onclick = () => { toggle(state.ignored, current.id); resolve(); changed(); };
 $('add').onclick = () => {
   const name = $('newName').value.trim();
   if (!name || state.collections.some(c => c.name === name)) return say('Enter a new, unused name.');
@@ -382,3 +385,20 @@ $('checkUpdate').onclick = async () => {
     $('checkUpdate').disabled = false;
   }
 };
+
+// Playing or ignoring the spun game means it was not skipped
+function resolve() {
+  if (current.id === state.pending) { state.pending = null; fromSpin = false; }
+  save();
+}
+function settle() {
+  if (state.pending == null) return;
+  statsFor(state.pending).skips++;
+  state.pending = null;
+}
+// Closing can't be saved reliably, so a result left unanswered is counted on the next open.
+// Skip this while another roulette page is open, as that result may still be on screen.
+if (state.pending != null && (await chrome.runtime.getContexts({ contextTypes: ['TAB', 'POPUP'] })).length <= 1) {
+  settle();
+  save();
+}

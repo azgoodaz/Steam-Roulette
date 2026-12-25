@@ -48,3 +48,20 @@ aside { padding-top: 8px; }
 button.wheel { padding: 0; border: 0; background: none; border-radius: 50%; }
 #confirm { width: min(360px, 92vw); text-align: center; }
 #confirm .row { justify-content: center; }
+
+/* Compact pop-up */
+.popup .wheel { max-width: 170px; }
+.popup h1 { font-size: 20px; }
+.popup header { gap: 6px; }
+.popup header button, .popup article button, .popup article .primary { padding: 4px 10px; }
+.popup #status { margin: 6px 0; min-height: 1.5em; }
+.popup .stage { gap: 8px; }
+.popup #art { width: 180px; height: auto; }
+.popup article h2, .popup article p { margin: 2px 0; }
+.popup fieldset { margin-top: 6px; display: block; }
+.popup #member { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.popup #member label { margin: 0; }
+/* After the first spin the height stays put and the result keeps its space */
+.popup.spun body { height: 600px; }
+.popup.spun article[hidden] { display: block; visibility: hidden; }
+.popup.spun #art[hidden] { display: inline-block; visibility: hidden; }
