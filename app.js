@@ -9,6 +9,7 @@ const state = {
   ignored: [],
   stats: {},
   spins: 0,
+  filter: 'all',
   pending: null, // spun game not yet played, ignored or skipped
   mystery: true,
   hideSpin: false,
@@ -17,7 +18,7 @@ const state = {
     { name: 'Completed Single Player', enabled: false, games: [] },
     { name: 'Fun Games', enabled: true, games: [] }
   ],
-  ...await chrome.storage.local.get(['games', 'ignored', 'collections', 'stats', 'mystery', 'spins', 'hideSpin', 'hideFinder', 'pending'])
+  ...await chrome.storage.local.get(['games', 'ignored', 'collections', 'stats', 'mystery', 'spins', 'hideSpin', 'hideFinder', 'pending', 'filter'])
 };
 let current = null, spinning = false, turn = 0, fromSpin = false, slicesShown = [];
 const JOKES = [
@@ -52,7 +53,8 @@ function el(tag, props = {}, ...children) {
 function eligible() {
   const out = new Set(state.ignored);
   state.collections.filter(c => !c.enabled).forEach(c => c.games.forEach(id => out.add(id)));
-  return state.games.filter(g => !out.has(g.id));
+  const limit = { never: 1, short: 120 }[state.filter] ?? Infinity; // minutes
+  return state.games.filter(g => !out.has(g.id) && (g.minutes || 0) < limit);
 }
 
 function shuffle(list) {
@@ -105,12 +107,11 @@ function spin() {
   if (spinning) return;
   let pool = eligible().filter(g => !rerolled.has(g.id));
   if (!pool.length) { rerolled.clear(); pool = eligible(); }
-  if (!pool.length) return say('Nothing to spin. Sync your library or switch a collection on.');
+  if (!pool.length) return say('Nothing to spin. Sync your library, change the filter or switch a collection on.');
   // Winner is drawn from the whole pool; the wheel shows it among 11 others
   const winner = pool[Math.floor(Math.random() * pool.length)];
   const slices = shuffle([winner, ...shuffle(pool.filter(g => g !== winner)).slice(0, 11)]);
   draw(slices);
-  if (isPopup) document.documentElement.classList.add('spun');
   spinning = true;
   settle();
   state.spins++;
@@ -123,6 +124,7 @@ function spin() {
   turn += 360 * 5 + ((360 - center - turn % 360) + 360) % 360;
   $('wheel').style.transform = `rotate(${turn}deg)`;
   const wait = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 4100;
+  setTimeout(expand, Math.max(0, wait - 350)); // open up just before the reveal
   setTimeout(() => {
     spinning = false;
     $('spin').disabled = false;
@@ -132,6 +134,7 @@ function spin() {
 }
 
 async function show(game, spun = false) {
+  expand();
   if (isPopup) document.documentElement.classList.add('spun');
   current = game;
   fromSpin = spun;
@@ -142,10 +145,12 @@ async function show(game, spun = false) {
   $('name').textContent = game.name;
   $('played').textContent = game.minutes ? `${(game.minutes / 60).toFixed(1)} hours played` : 'Never played';
   $('play').href = `steam://run/${game.id}`;
-  $('art').hidden = true;
+  $('art').hidden = $('storeText').hidden = true;
+  $('store').href = `https://store.steampowered.com/app/${game.id}/`;
   renderMember();
   const url = await smallCapsule(game.id).catch(() => null);
-  if (current !== game || !url) return;
+  if (current !== game) return;
+  if (!url) return void ($('storeText').hidden = false);
   Object.assign($('art'), { src: url, alt: game.name, hidden: false });
 }
 
@@ -402,3 +407,54 @@ if (state.pending != null && (await chrome.runtime.getContexts({ contextTypes: [
   settle();
   save();
 }
+
+// Grows the pop-up to full height once, easing from whatever height it has now
+function expand() {
+  const body = document.body;
+  if (!isPopup || body.style.minHeight) return;
+  body.style.minHeight = `${body.offsetHeight}px`;
+  body.offsetHeight; // apply the starting height before animating
+  body.style.minHeight = '600px';
+}
+
+$('filter').value = state.filter;
+$('filter').onchange = () => { state.filter = $('filter').value; rerolled.clear(); changed(); };
+
+// Visiting the store closes a pop-up, so save first and don't count that as a skip
+$('store').onclick = async e => {
+  if (!isPopup) return;
+  e.preventDefault();
+  const url = $('store').href;
+  resolve();
+  await save();
+  chrome.tabs.create({ url });
+};
+
+// Konami code (arrow part) unlocks Reset stats while the About tab is open
+const CODE = ['Up', 'Up', 'Down', 'Down', 'Left', 'Right', 'Left', 'Right'].map(k => `Arrow${k}`);
+let keys = [];
+function lockReset() {
+  keys = [];
+  $('reset').disabled = true;
+  $('reset').textContent = 'Reset stats';
+  $('resetHint').textContent = 'Locked. Old-school gamers know the way in.';
+}
+document.addEventListener('keydown', e => {
+  if (!$('settings').open || $('tabAbout').hidden) return;
+  keys = [...keys, e.key].slice(-CODE.length);
+  if (keys.join() !== CODE.join()) return;
+  $('reset').disabled = false;
+  $('resetHint').textContent = 'Cheat accepted. Reset unlocked.';
+});
+$('settings').addEventListener('close', lockReset);
+$('reset').onclick = () => {
+  if ($('reset').textContent === 'Reset stats') return void ($('reset').textContent = 'Confirm reset');
+  state.stats = {};
+  state.spins = 0;
+  state.pending = null;
+  save();
+  lockReset();
+  renderAbout();
+  if (current) renderStats(current.id);
+  say('Stats reset.');
+};

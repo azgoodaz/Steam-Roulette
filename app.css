@@ -62,6 +62,10 @@ button.wheel { padding: 0; border: 0; background: none; border-radius: 50%; }
 .popup #member { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .popup #member label { margin: 0; }
 /* After the first spin the height stays put and the result keeps its space */
-.popup.spun body { height: 600px; }
+.popup body { transition: min-height .35s ease; }
+@media (prefers-reduced-motion: reduce) { .popup body { transition: none; } }
 .popup.spun article[hidden] { display: block; visibility: hidden; }
 .popup.spun #art[hidden] { display: inline-block; visibility: hidden; }
+select { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+.popup select { padding: 2px 8px; }
+#store { display: inline-block; }

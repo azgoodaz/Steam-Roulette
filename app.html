@@ -17,12 +17,17 @@
 <p id="status" role="status"></p>
 <main>
   <section class="stage">
+    <select id="filter" aria-label="Quick filter">
+      <option value="all">All games</option>
+      <option value="never">Never played</option>
+      <option value="short">Under 2 hours played</option>
+    </select>
     <button id="wheelButton" class="wheel" aria-label="Spin the wheel" title="Press the wheel to spin"><canvas id="wheel" width="840" height="840" aria-hidden="true"></canvas></button>
     <button id="spin" class="primary">Spin the wheel</button>
   </section>
   <aside>
     <article id="result" hidden>
-      <img id="art" width="231" height="87" alt="">
+      <a id="store" target="_blank" rel="noreferrer" title="Open the store page"><img id="art" width="231" height="87" alt=""><span id="storeText" hidden>Store page</span></a>
       <h2 id="name"></h2>
       <p id="played"></p>
       <p id="stats"></p>
@@ -81,6 +86,7 @@
     <div class="row"><button id="checkUpdate">Check for updates</button><a id="download" target="_blank" rel="noreferrer" hidden></a></div>
     <p id="updateStatus" role="status"></p>
     <ul id="totals"></ul>
+    <div class="row"><button id="reset" disabled>Reset stats</button><small id="resetHint">Locked. Old-school gamers know the way in.</small></div>
   </section>
   <p id="dialogStatus" role="status"></p>
 </dialog>
