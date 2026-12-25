@@ -342,3 +342,43 @@ $('hideSpin').onchange = () => { $('spin').hidden = state.hideSpin = $('hideSpin
 
 $('finder').hidden = $('hideFinder').checked = state.hideFinder;
 $('hideFinder').onchange = () => { $('finder').hidden = state.hideFinder = $('hideFinder').checked; save(); };
+
+const REPO = 'azgoodaz/Steam-Roulette';
+// Turns "v1.10.0" into numbers so that 1.10 counts as newer than 1.9
+const parts = v => v.replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+function compare(a, b) {
+  const x = parts(a), y = parts(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const diff = (x[i] || 0) - (y[i] || 0);
+    if (diff) return Math.sign(diff);
+  }
+  return 0;
+}
+
+$('checkUpdate').onclick = async () => {
+  const note = text => { $('updateStatus').textContent = text; };
+  const mine = chrome.runtime.getManifest().version;
+  $('download').hidden = true;
+  $('checkUpdate').disabled = true;
+  note('Checking…');
+  try {
+    const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { cache: 'no-store' });
+    if (res.status === 404) return note('No published release found on GitHub.');
+    if (!res.ok) throw new Error(`GitHub returned ${res.status}`);
+    const release = await res.json();
+    const latest = release.tag_name;
+    if (!/^v?\d+(\.\d+)*$/i.test(latest)) return note(`Can’t read the release tag “${latest}” as a version.`);
+    const order = compare(latest, mine);
+    if (order === 0) return note(`You’re up to date (${mine}).`);
+    if (order < 0) return note(`Your version (${mine}) is newer than the latest release (${latest}).`);
+    const zip = release.assets?.find(a => a.name.endsWith('.zip'));
+    const url = zip?.browser_download_url ?? release.html_url;
+    if (!url.startsWith(`https://github.com/${REPO}/`)) throw new Error('unexpected download address');
+    Object.assign($('download'), { href: url, textContent: `Download ${latest}`, hidden: false });
+    note(`Version ${latest} is available. Copy its files over your extension folder, then click Reload on chrome://extensions.`);
+  } catch (err) {
+    note(`Couldn’t check for updates: ${err.message}`);
+  } finally {
+    $('checkUpdate').disabled = false;
+  }
+};
