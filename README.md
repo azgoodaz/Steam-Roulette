@@ -10,13 +10,13 @@ Steps:
    
 Once extension is added and if you want to update this extension again, download the newest release, unzip it, replace old files, go to 'Manage Extensions' > Find 'Steam Roulette' > Press 'Reload' 
 
-Sign-in uses the web token from your Steam store session. This is not an
-officially supported Steam API, so Valve could change it. The token is not saved.
+![Example / Preview](https://i.imgur.com/58cdXTJ.png "Example / Preview")
 
 ## Steam key
 Settings > Developer. Key + SteamID64 syncs that account; key alone uses the signed-in account.
 
-![Example / Preview](https://i.imgur.com/58cdXTJ.png "Example / Preview")
+Sign-in uses the web token from your Steam store session. This is not an
+officially supported Steam API, so Valve could change it. The token is not saved.
 
 -----
 
