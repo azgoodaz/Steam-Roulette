@@ -17,7 +17,7 @@
 <p id="status" role="status"></p>
 <main>
   <section class="stage">
-    <div class="wheel"><canvas id="wheel" width="840" height="840" aria-hidden="true"></canvas></div>
+    <button id="wheelButton" class="wheel" aria-label="Spin the wheel" title="Press the wheel to spin"><canvas id="wheel" width="840" height="840" aria-hidden="true"></canvas></button>
     <button id="spin" class="primary">Spin the wheel</button>
   </section>
   <aside>
@@ -34,20 +34,23 @@
       </div>
       <fieldset><legend>In collections</legend><div id="member"></div></fieldset>
     </article>
+    <div id="finder">
     <h2>Find a game</h2>
     <input id="search" type="search" placeholder="Search your library">
     <ul id="matches"></ul>
+    </div>
   </aside>
 </main>
 <dialog id="settings" aria-label="Settings">
   <div class="row"><h2>Settings</h2><button id="close">Close</button></div>
   <div class="row" role="tablist">
-    <button role="tab" data-tab="tabCollections" aria-selected="true">Collections</button>
-    <button role="tab" data-tab="tabWheel" aria-selected="false">Wheel</button>
+    <button role="tab" data-tab="tabAbout" aria-selected="true">About</button>
+    <button role="tab" data-tab="tabCollections" aria-selected="false">Collections</button>
+    <button role="tab" data-tab="tabWheel" aria-selected="false">Display</button>
     <button role="tab" data-tab="tabBackup" aria-selected="false">Import/export</button>
     <button role="tab" data-tab="tabDev" aria-selected="false">Developer</button>
   </div>
-  <section id="tabCollections" role="tabpanel">
+  <section id="tabCollections" role="tabpanel" hidden>
     <h2>Collections in the roulette</h2>
     <ul id="collections"></ul>
     <div class="row"><input id="newName" placeholder="New collection name" maxlength="60"><button id="add">Add</button></div>
@@ -56,6 +59,10 @@
   <section id="tabWheel" role="tabpanel" hidden>
     <p><label><input id="mystery" type="checkbox"> Mystery wheel (one big “?”)</label></p>
     <p>Untick to show game names on the wheel.</p>
+    <p><label><input id="hideSpin" type="checkbox"> Hide the “Spin the wheel” button</label></p>
+    <p><label><input id="hideFinder" type="checkbox"> Hide “Find a game”</label></p>
+    <p><label><input id="popupMode" type="checkbox"> Open as a pop-up</label></p>
+    <p>The toolbar icon then opens the roulette over whatever site you’re on.</p>
   </section>
   <section id="tabBackup" role="tabpanel" hidden>
     <p>Back up your collections and ignored games. Your Steam key is never included.</p>
@@ -68,7 +75,16 @@
     <label class="field">SteamID64 (optional) <input id="steamid" inputmode="numeric" placeholder="Blank uses your Steam sign-in"></label>
     <div class="row"><button id="saveDev" class="primary">Save and sync</button><button id="forget">Remove key and ID</button></div>
   </section>
+  <section id="tabAbout" role="tabpanel">
+    <p>Steam Roulette picks something from your Steam library when you can’t decide. Spin, then play it, reroll it, ignore it or add it to a collection.</p>
+    <p id="version"></p>
+    <ul id="totals"></ul>
+  </section>
   <p id="dialogStatus" role="status"></p>
+</dialog>
+<dialog id="confirm" aria-labelledby="confirmText">
+  <p id="confirmText">Do you want to reroll / skip this game?</p>
+  <form method="dialog" class="row"><button value="keep" autofocus>Keep it</button><button value="skip" class="primary">Reroll</button></form>
 </dialog>
 <script type="module" src="app.js"></script>
 </body>

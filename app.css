@@ -37,3 +37,10 @@ dialog h2 { margin-right: auto; }
 #joke { color: var(--gold); }
 article { margin: 0 auto 24px; }
 aside { padding-top: 8px; }
+.popup body { width: 420px; height: 600px; overflow-y: auto; padding: 12px; }
+.popup h1 { font-size: 24px; width: 100%; }
+.popup main { gap: 12px; }
+.popup .wheel { max-width: 260px; }
+button.wheel { padding: 0; border: 0; background: none; border-radius: 50%; }
+#confirm { width: min(360px, 92vw); text-align: center; }
+#confirm .row { justify-content: center; }

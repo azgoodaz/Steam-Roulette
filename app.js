@@ -1,17 +1,22 @@
 import { fetchLibrary, smallCapsule, signIn } from './steam.js';
 
 const $ = id => document.getElementById(id);
+const isPopup = location.search === '?popup';
+document.documentElement.classList.toggle('popup', isPopup);
 const COLORS = ['#ffc53d', '#ff6b8b', '#4ad0c4', '#8f7bff'];
 const state = {
   games: [],
   ignored: [],
   stats: {},
+  spins: 0,
   mystery: true,
+  hideSpin: false,
+  hideFinder: false,
   collections: [
     { name: 'Completed Single Player', enabled: false, games: [] },
     { name: 'Fun Games', enabled: true, games: [] }
   ],
-  ...await chrome.storage.local.get(['games', 'ignored', 'collections', 'stats', 'mystery'])
+  ...await chrome.storage.local.get(['games', 'ignored', 'collections', 'stats', 'mystery', 'spins', 'hideSpin', 'hideFinder'])
 };
 let current = null, spinning = false, turn = 0, fromSpin = false, slicesShown = [];
 const JOKES = [
@@ -105,6 +110,8 @@ function spin() {
   const slices = shuffle([winner, ...shuffle(pool.filter(g => g !== winner)).slice(0, 11)]);
   draw(slices);
   spinning = true;
+  state.spins++;
+  save();
   $('result').hidden = true;
   $('spin').disabled = true;
   say(`Spinning ${pool.length} games…`);
@@ -125,6 +132,7 @@ async function show(game, spun = false) {
   current = game;
   fromSpin = spun;
   renderStats(game.id);
+  if (isPopup) setTimeout(() => $('result').scrollIntoView({ block: 'nearest' }));
   $('result').hidden = false;
   $('name').textContent = game.name;
   $('played').textContent = game.minutes ? `${(game.minutes / 60).toFixed(1)} hours played` : 'Never played';
@@ -278,3 +286,59 @@ $('file').onchange = async () => {
 
 render();
 say(state.games.length ? `${eligible().length} games in the roulette.` : 'Sign in through Steam and add a key in Settings, then sync your library.');
+
+function renderAbout() {
+  const entries = Object.entries(state.stats);
+  const sum = key => entries.reduce((n, [, s]) => n + (s[key] || 0), 0);
+  const [topId, top] = [...entries].sort((x, y) => y[1].skips - x[1].skips)[0] ?? [];
+  const rows = [
+    ['Games in library', state.games.length],
+    ['Games in the roulette', eligible().length],
+    ['Ignored games', state.ignored.length],
+    ['Collections', state.collections.length],
+    ['Wheel spins', state.spins],
+    ['Different games you pressed Play on', entries.filter(([, s]) => s.plays > 0).length],
+    ['Total Play presses', sum('plays')],
+    ['Total skips', sum('skips')],
+    ['Most skipped', top?.skips ? `${state.games.find(g => g.id === Number(topId))?.name ?? topId} (${top.skips})` : 'Nothing yet'],
+    ['Never played on Steam', state.games.filter(g => !g.minutes).length]
+  ];
+  $('version').textContent = `Version ${chrome.runtime.getManifest().version}`;
+  $('totals').replaceChildren(...rows.map(([label, value]) => el('li', {}, el('span', { textContent: `${label}: ${value}` }))));
+}
+document.querySelector('[data-tab=tabAbout]').addEventListener('click', renderAbout);
+$('openSettings').addEventListener('click', renderAbout);
+
+$('popupMode').checked = Boolean((await chrome.storage.local.get('popup')).popup);
+$('popupMode').onchange = async () => {
+  const popup = $('popupMode').checked;
+  await chrome.storage.local.set({ popup });
+  await chrome.action.setPopup({ popup: popup ? 'app.html?popup' : '' });
+  say(popup ? 'Saved. Click the toolbar icon to open the pop-up.' : 'Saved. The toolbar icon now opens a full page.');
+};
+
+// A pop-up closes when another window takes focus, so these two move to a full tab
+if (isPopup) {
+  $('play').target = '_blank';
+  $('signin').onclick = () => chrome.tabs.create({ url: 'app.html' });
+  $('import').onclick = () => chrome.tabs.create({ url: 'app.html#import' });
+} else if (location.hash === '#import') {
+  $('openSettings').click();
+  document.querySelector('[data-tab=tabBackup]').click();
+}
+
+// Pressing the wheel spins, but asks first if a spun game is still on screen
+$('wheelButton').onclick = () => {
+  if (spinning) return;
+  if (fromSpin && current && !$('result').hidden) {
+    $('confirm').returnValue = '';
+    $('confirm').showModal();
+  } else $('spin').click();
+};
+$('confirm').onclose = () => { if ($('confirm').returnValue === 'skip') $('reroll').click(); };
+
+$('spin').hidden = $('hideSpin').checked = state.hideSpin;
+$('hideSpin').onchange = () => { $('spin').hidden = state.hideSpin = $('hideSpin').checked; save(); };
+
+$('finder').hidden = $('hideFinder').checked = state.hideFinder;
+$('hideFinder').onchange = () => { $('finder').hidden = state.hideFinder = $('hideFinder').checked; save(); };
