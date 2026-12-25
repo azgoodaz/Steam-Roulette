@@ -1,21 +1,39 @@
-import { fetchLibrary, smallCapsule } from './steam.js';
+import { fetchLibrary, smallCapsule, signIn } from './steam.js';
 
 const $ = id => document.getElementById(id);
 const COLORS = ['#ffc53d', '#ff6b8b', '#4ad0c4', '#8f7bff'];
 const state = {
   games: [],
   ignored: [],
+  stats: {},
+  mystery: true,
   collections: [
     { name: 'Completed Single Player', enabled: false, games: [] },
     { name: 'Fun Games', enabled: true, games: [] }
   ],
-  ...await chrome.storage.local.get(['games', 'ignored', 'collections'])
+  ...await chrome.storage.local.get(['games', 'ignored', 'collections', 'stats', 'mystery'])
 };
-let current = null, spinning = false, turn = 0;
+let current = null, spinning = false, turn = 0, fromSpin = false, slicesShown = [];
+const JOKES = [
+  ['Are you going to skip it again or play it this time?', 'It came back. It believes in you.'],
+  ['This game is starting to take it personally.', 'You bought it. Remember? With money.', 'The backlog is watching.'],
+  ['At this point just tell it you only want to be friends.', 'Skipping this is now your most played game.', 'Play it or ignore it. It deserves closure.']
+];
+const times = n => n === 1 ? '1 time' : `${n} times`;
+const statsFor = id => state.stats[id] ??= { skips: 0, plays: 0 };
+
+function renderStats(id) {
+  const { skips = 0, plays = 0 } = state.stats[id] ?? {};
+  $('stats').textContent = `Skipped ${times(skips)}. Play pressed ${times(plays)}.`;
+  const tier = JOKES[skips >= 5 ? 2 : skips >= 2 ? 1 : 0];
+  $('joke').textContent = skips ? tier[Math.floor(Math.random() * tier.length)] : '';
+}
 const rerolled = new Set();
 
 const save = () => chrome.storage.local.set(state);
-const say = text => { $('status').textContent = text; };
+const say = text => { $('status').textContent = $('dialogStatus').textContent = text; };
+// Kept apart from collections so exports can never include the key
+let { settings = {} } = await chrome.storage.local.get('settings');
 const toggle = (list, id) => list.includes(id) ? list.splice(list.indexOf(id), 1) : list.push(id);
 
 function el(tag, props = {}, ...children) {
@@ -41,9 +59,22 @@ function shuffle(list) {
 }
 
 function draw(slices) {
+  slicesShown = slices;
   const ctx = $('wheel').getContext('2d');
   const n = slices.length || 1, step = 2 * Math.PI / n;
   ctx.clearRect(0, 0, 840, 840);
+  if (state.mystery) {
+    ctx.beginPath();
+    ctx.arc(420, 420, 410, 0, 2 * Math.PI);
+    ctx.fillStyle = '#8f7bff';
+    ctx.fill();
+    ctx.fillStyle = '#ffc53d';
+    ctx.font = '700 600px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('?', 420, 450);
+    return;
+  }
   for (let i = 0; i < n; i++) {
     ctx.save();
     ctx.translate(420, 420);
@@ -77,7 +108,8 @@ function spin() {
   $('result').hidden = true;
   $('spin').disabled = true;
   say(`Spinning ${pool.length} games…`);
-  const center = (slices.indexOf(winner) + 0.5) * 360 / slices.length;
+  // The mystery wheel always stops upright
+  const center = state.mystery ? 0 : (slices.indexOf(winner) + 0.5) * 360 / slices.length;
   turn += 360 * 5 + ((360 - center - turn % 360) + 360) % 360;
   $('wheel').style.transform = `rotate(${turn}deg)`;
   const wait = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 4100;
@@ -85,12 +117,14 @@ function spin() {
     spinning = false;
     $('spin').disabled = false;
     say('');
-    show(winner);
+    show(winner, true);
   }, wait);
 }
 
-async function show(game) {
+async function show(game, spun = false) {
   current = game;
+  fromSpin = spun;
+  renderStats(game.id);
   $('result').hidden = false;
   $('name').textContent = game.name;
   $('played').textContent = game.minutes ? `${(game.minutes / 60).toFixed(1)} hours played` : 'Never played';
@@ -131,15 +165,70 @@ function render() {
 
 function changed() { save(); render(); say(`${eligible().length} games in the roulette.`); }
 
-$('sync').onclick = async () => {
-  $('sync').disabled = true;
+async function sync() {
+  $('sync').disabled = $('saveDev').disabled = true;
   say('Syncing…');
-  try { state.games = await fetchLibrary(); changed(); }
+  try { state.games = await fetchLibrary(settings); changed(); }
   catch (err) { say(err.message); }
-  $('sync').disabled = false;
+  $('sync').disabled = $('saveDev').disabled = false;
+}
+$('sync').onclick = sync;
+
+$('openSettings').onclick = () => {
+  $('key').value = settings.key ?? '';
+  $('steamid').value = settings.steamid ?? '';
+  $('dialogStatus').textContent = '';
+  $('settings').showModal();
+};
+$('close').onclick = () => $('settings').close();
+const tabs = [...document.querySelectorAll('[role=tab]')];
+tabs.forEach(tab => tab.onclick = () => tabs.forEach(t => {
+  t.setAttribute('aria-selected', t === tab);
+  $(t.dataset.tab).hidden = t !== tab;
+}));
+$('saveDev').onclick = async () => {
+  const key = $('key').value.trim(), steamid = $('steamid').value.trim();
+  if (key && !/^[0-9a-f]{32}$/i.test(key)) return say('A Steam key is 32 letters and numbers.');
+  if (steamid && !/^7656119\d{10}$/.test(steamid)) return say('A SteamID64 is 17 digits starting 7656119.');
+  settings = { key, steamid };
+  await chrome.storage.local.set({ settings });
+  updateAuth();
+  sync();
+};
+$('forget').onclick = async () => {
+  settings = {};
+  $('key').value = $('steamid').value = '';
+  await chrome.storage.local.remove('settings');
+  updateAuth();
+  say('Key and SteamID64 removed.');
 };
 $('spin').onclick = () => { rerolled.clear(); spin(); };
-$('reroll').onclick = () => { rerolled.add(current.id); spin(); };
+$('reroll').onclick = () => {
+  // Only a spun result counts as a skip, not a game opened from search
+  if (fromSpin) { statsFor(current.id).skips++; save(); }
+  rerolled.add(current.id);
+  spin();
+};
+$('play').onclick = () => { statsFor(current.id).plays++; save(); renderStats(current.id); };
+$('mystery').checked = state.mystery;
+$('mystery').onchange = () => { state.mystery = $('mystery').checked;
+  save();
+  if (state.mystery) $('wheel').style.transform = `rotate(${turn = Math.ceil(turn / 360) * 360}deg)`;
+  draw(slicesShown);
+};
+
+// Once both are known there is nothing left to sign in for
+const updateAuth = () => { $('signin').hidden = Boolean(settings.key && settings.steamid); };
+updateAuth();
+$('signin').onclick = async () => {
+  try {
+    const steamid = await signIn();
+    settings = { ...settings, steamid };
+    await chrome.storage.local.set({ settings });
+    updateAuth();
+    sync();
+  } catch (err) { say(`Steam sign-in didn’t finish: ${err.message}`); }
+};
 $('ignore').onclick = () => { toggle(state.ignored, current.id); changed(); };
 $('add').onclick = () => {
   const name = $('newName').value.trim();
@@ -155,7 +244,7 @@ $('search').oninput = () => {
     el('button', { className: 'link', textContent: g.name, onclick: () => { if (!spinning) show(g); } }))));
 };
 $('export').onclick = () => {
-  const data = { app: 'steam-roulette', version: 1, collections: state.collections, ignored: state.ignored };
+  const data = { app: 'steam-roulette', version: 1, collections: state.collections, ignored: state.ignored, stats: state.stats };
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   el('a', { href: url, download: `steam-roulette-${new Date().toISOString().slice(0, 10)}.json` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -176,6 +265,11 @@ $('file').onchange = async () => {
       mine.games = [...new Set([...mine.games, ...c.games])];
     }
     state.ignored = [...new Set([...state.ignored, ...data.ignored])];
+    // Keep the higher count so re-importing never doubles anything
+    for (const [id, s] of Object.entries(data.stats ?? {})) {
+      const mine = statsFor(id);
+      for (const k of ['skips', 'plays']) if (Number.isInteger(s?.[k])) mine[k] = Math.max(mine[k], s[k]);
+    }
     changed();
     say('Collections imported.');
   } catch { say('That file is not a Steam Roulette backup.'); }
@@ -183,4 +277,4 @@ $('file').onchange = async () => {
 };
 
 render();
-say(state.games.length ? `${eligible().length} games in the roulette.` : 'Sign in on Steam, then sync your library.');
+say(state.games.length ? `${eligible().length} games in the roulette.` : 'Sign in through Steam and add a key in Settings, then sync your library.');

@@ -6,3 +6,6 @@
 
 Sign-in uses the web token from your Steam store session. This is not an
 officially supported Steam API, so Valve could change it. The token is not saved.
+
+## Steam key
+Settings > Developer. Key + SteamID64 syncs that account; key alone uses the signed-in account.

@@ -27,3 +27,13 @@ li button { padding: 2px 8px; }
 #search { width: 100%; }
 .link { background: none; border: 0; text-align: left; margin-right: auto; }
 #status, #played, small { color: var(--dim); }
+dialog { width: min(560px, 94vw); background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; }
+dialog::backdrop { background: #000a; }
+dialog h2 { margin-right: auto; }
+[aria-selected=true] { border-color: var(--gold); color: var(--gold); }
+.field { display: block; margin: 0 0 12px; }
+.field input { display: block; width: 100%; }
+.inline { margin: 0; }
+#joke { color: var(--gold); }
+article { margin: 0 auto 24px; }
+aside { padding-top: 8px; }

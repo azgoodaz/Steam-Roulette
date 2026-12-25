@@ -5,8 +5,10 @@ const CDN = 'https://shared.akamai.steamstatic.com/store_item_assets/';
 
 async function getJSON(url, options) {
   const res = await fetch(url, options);
+  if (res.status === 401 || res.status === 403) throw new Error('Steam refused the request. Check your Steam key in Settings, or sign in again.');
   if (!res.ok) throw new Error(`Steam returned ${res.status}. Try again shortly.`);
-  return res.json();
+  try { return await res.json(); }
+  catch { throw new Error('Steam sent a web page instead of data. Add your key and SteamID64 in Settings > Developer.'); }
 }
 
 async function getToken() {
@@ -17,20 +19,33 @@ async function getToken() {
     await fetch('https://store.steampowered.com/', { credentials: 'include' });
     token = (await getJSON(url, { credentials: 'include' }))?.data?.webapi_token;
   }
-  if (!token) throw new Error('Not signed in. Click “Sign in on Steam”, log in, then sync again.');
+  if (!token) throw new Error('Not signed in. Add a Steam key in Settings > Developer, or log in at store.steampowered.com, then sync again.');
   return token;
 }
 
-export async function fetchLibrary() {
-  const token = await getToken();
+function idFromToken(token) {
   const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-  const steamid = JSON.parse(atob(payload)).sub;
+  return JSON.parse(atob(payload)).sub;
+}
+
+// With a key: use the typed SteamID64, or the signed-in one. Without: use the sign-in token.
+export async function fetchLibrary({ key = '', steamid = '' } = {}) {
+  let token = null;
+  if (!(key && steamid)) {
+    try { token = await getToken(); }
+    catch (err) {
+      if (!key) throw err;
+      throw new Error('Couldn’t read your SteamID from your Steam sign-in. Click “Sign in through Steam” or enter your SteamID64 in Settings > Developer. Your key hasn’t been tested yet.');
+    }
+  }
+  const id = key && steamid ? steamid : idFromToken(token);
   const query = new URLSearchParams({
-    access_token: token, steamid, include_appinfo: 1, include_played_free_games: 1
+    ...(key ? { key } : { access_token: token }),
+    steamid: id, include_appinfo: 1, include_played_free_games: 1
   });
   const data = await getJSON(`${API}/IPlayerService/GetOwnedGames/v1/?${query}`);
   const games = data?.response?.games;
-  if (!games?.length) throw new Error('Steam returned no games for this account.');
+  if (!games?.length) throw new Error('No games returned. Check the SteamID64, and set Game details to Public in that profile’s privacy settings.');
   return games.map(g => ({ id: g.appid, name: g.name, minutes: g.playtime_forever }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -45,4 +60,30 @@ export async function smallCapsule(appid) {
   const a = data?.response?.store_items?.[0]?.assets;
   if (!a?.small_capsule || !a.asset_url_format) return null;
   return CDN + a.asset_url_format.replace('${FILENAME}', a.small_capsule);
+}
+
+// Steam OpenID only proves who you are (your SteamID64); it does not give access to games
+export async function signIn() {
+  const endpoint = 'https://steamcommunity.com/openid/login';
+  const back = chrome.identity.getRedirectURL('steam');
+  const pick = 'http://specs.openid.net/auth/2.0/identifier_select';
+  const query = new URLSearchParams({
+    'openid.ns': 'http://specs.openid.net/auth/2.0',
+    'openid.mode': 'checkid_setup',
+    'openid.claimed_id': pick,
+    'openid.identity': pick,
+    'openid.return_to': back,
+    'openid.realm': new URL(back).origin + '/'
+  });
+  const result = await chrome.identity.launchWebAuthFlow({ url: `${endpoint}?${query}`, interactive: true });
+  const reply = new URL(result).searchParams;
+  const id = reply.get('openid.claimed_id')?.match(/^https:\/\/steamcommunity\.com\/openid\/id\/(\d{17})$/)?.[1];
+  if (!id || reply.get('openid.return_to') !== back || reply.get('openid.op_endpoint') !== endpoint) {
+    throw new Error('Sign-in was cancelled or the reply was invalid.');
+  }
+  // Ask Steam to confirm the reply really came from it
+  reply.set('openid.mode', 'check_authentication');
+  const check = await fetch(endpoint, { method: 'POST', body: reply });
+  if (!/is_valid\s*:\s*true/.test(await check.text())) throw new Error('Steam could not verify the sign-in.');
+  return id;
 }
