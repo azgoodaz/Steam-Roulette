@@ -16,6 +16,8 @@ officially supported Steam API, so Valve could change it. The token is not saved
 ## Steam key
 Settings > Developer. Key + SteamID64 syncs that account; key alone uses the signed-in account.
 
+![Example / Preview](https://i.imgur.com/58cdXTJ.png "Example / Preview")
+
 -----
 
 Enjoy the extension? Star it.
