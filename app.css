@@ -1,0 +1,29 @@
+:root { color-scheme: dark; --bg:#171430; --panel:#221e45; --line:#3d376e; --text:#f1efff; --dim:#aaa4d6; --gold:#ffc53d; }
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 1040px; padding: 24px; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+header, .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+h1 { margin: 0 auto 0 0; font: 700 34px Bahnschrift, "Arial Narrow", sans-serif; }
+h2 { font-size: 17px; margin: 20px 0 8px; }
+a { color: var(--gold); }
+button, input, .primary { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; }
+button, .primary { cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.primary { background: var(--gold); border-color: var(--gold); color: #201700; font-weight: 700; text-decoration: none; }
+main { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 32px; }
+.stage { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.wheel { position: relative; width: 100%; max-width: 420px; }
+.wheel::after { content: ""; position: absolute; top: -4px; left: calc(50% - 14px); border: 14px solid transparent; border-top: 30px solid var(--text); }
+canvas { width: 100%; display: block; transition: transform 4s cubic-bezier(.12,.7,.1,1); }
+@media (prefers-reduced-motion: reduce) { canvas { transition: none; } }
+article { width: 100%; max-width: 420px; text-align: center; }
+article .row { justify-content: center; }
+img { max-width: 100%; height: auto; }
+fieldset { margin-top: 16px; border: 1px solid var(--line); border-radius: 6px; text-align: left; }
+label { display: flex; gap: 8px; align-items: center; margin-right: auto; }
+ul { list-style: none; padding: 0; margin: 0 0 8px; }
+li { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
+li button { padding: 2px 8px; }
+#search { width: 100%; }
+.link { background: none; border: 0; text-align: left; margin-right: auto; }
+#status, #played, small { color: var(--dim); }

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steam Roulette</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <h1>Steam Roulette</h1>
+  <a href="https://store.steampowered.com/login/" target="_blank" rel="noreferrer">Sign in on Steam</a>
+  <button id="sync">Sync library</button>
+</header>
+<p id="status" role="status"></p>
+<main>
+  <section class="stage">
+    <div class="wheel"><canvas id="wheel" width="840" height="840" aria-hidden="true"></canvas></div>
+    <button id="spin" class="primary">Spin the wheel</button>
+    <article id="result" hidden>
+      <img id="art" width="231" height="87" alt="">
+      <h2 id="name"></h2>
+      <p id="played"></p>
+      <div class="row">
+        <a id="play" class="primary">Play</a>
+        <button id="reroll">Reroll</button>
+        <button id="ignore"></button>
+      </div>
+      <fieldset><legend>In collections</legend><div id="member"></div></fieldset>
+    </article>
+  </section>
+  <aside>
+    <h2>Collections in the roulette</h2>
+    <ul id="collections"></ul>
+    <div class="row"><input id="newName" placeholder="New collection name" maxlength="60"><button id="add">Add</button></div>
+    <h2>Find a game</h2>
+    <input id="search" type="search" placeholder="Search your library">
+    <ul id="matches"></ul>
+    <details><summary>Ignored games (<span id="ignoredCount">0</span>)</summary><ul id="ignored"></ul></details>
+    <h2>Backup</h2>
+    <div class="row"><button id="export">Export collections</button><button id="import">Import collections</button></div>
+    <input id="file" type="file" accept=".json" hidden>
+  </aside>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

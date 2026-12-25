@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Steam Roulette",
+  "version": "1.0.0",
+  "description": "Spin a wheel to pick something from your Steam library.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://store.steampowered.com/*", "https://api.steampowered.com/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Open Steam Roulette" }
+}
