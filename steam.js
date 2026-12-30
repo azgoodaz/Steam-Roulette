@@ -45,7 +45,11 @@ export async function fetchLibrary({ key = '', steamid = '' } = {}) {
   });
   const data = await getJSON(`${API}/IPlayerService/GetOwnedGames/v1/?${query}`);
   const games = data?.response?.games;
-  if (!games?.length) throw new Error('No games returned. Check the SteamID64, and set Game details to Public in that profile’s privacy settings.');
+  // A private library comes back as an empty response, with no game_count at all
+  if (!games && data?.response?.game_count === undefined) {
+    throw Object.assign(new Error('Game details are private. See Settings > Developer for the fix.'), { private: true });
+  }
+  if (!games?.length) throw new Error('This account has no games.');
   return games.map(g => ({ id: g.appid, name: g.name, minutes: g.playtime_forever }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

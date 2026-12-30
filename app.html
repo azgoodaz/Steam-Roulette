@@ -73,6 +73,7 @@
     <p class="tipline"><label><input id="popupMode" type="checkbox"> Open as a pop-up</label><button type="button" class="tip" data-tip="The toolbar icon opens the roulette over whatever site you’re on." aria-label="The toolbar icon opens the roulette over whatever site you’re on.">i</button></p>
     <h2>Themes</h2>
     <p><label>Theme <select id="theme"><option value="purple">Purple (default)</option><option value="steam">Steam</option><option value="winter">Winter</option></select></label></p>
+    <p class="tipline" id="snowRow" hidden><label><input id="snowDay" type="checkbox"> Snow Day</label><button type="button" class="tip" data-tip="Snow piles up when left alone and covers the screen after a minute. Move the mouse to clear it, or press Escape." aria-label="About Snow Day">i</button></p>
     <h2>Accessibility</h2>
     <p class="tipline"><label>Colour vision <select id="vision"><option value="">Off</option><option value="deuteranopia">Deuteranopia (green-weak)</option><option value="protanopia">Protanopia (red-weak)</option><option value="tritanopia">Tritanopia (blue-yellow)</option><option value="contrast">High contrast</option></select></label><button type="button" class="tip" data-tip="While a mode is on, the theme selector is disabled." aria-label="While a mode is on, the theme selector is disabled.">i</button></p>
   </section>
@@ -82,6 +83,17 @@
     <input id="file" type="file" accept=".json" hidden>
   </section>
   <section id="tabDev" role="tabpanel" hidden>
+    <div id="privateNote" role="alert" hidden>
+      <strong>This library is private</strong>
+      <p>Spinning and search are locked until a sync works. On that Steam account:</p>
+      <ol>
+        <li>Open your profile and choose Edit Profile.</li>
+        <li>Open Privacy Settings.</li>
+        <li>Set My profile and Game details to Public.</li>
+        <li>Come back here and click Save and sync.</li>
+      </ol>
+      <p>Already public? Check that the SteamID64 is correct.</p>
+    </div>
     <p class="tipline"><a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noreferrer">Get a Steam Web API key</a> <button type="button" class="tip" data-tip="Your key is stored unencrypted in this browser profile and sent only to Steam." aria-label="Your key is stored unencrypted in this browser profile and sent only to Steam.">i</button></p>
     <label class="field">Steam key <input id="key" type="password" autocomplete="off" spellcheck="false"></label>
     <label class="field">SteamID64 (optional) <input id="steamid" inputmode="numeric" placeholder="Blank uses your Steam sign-in"></label>

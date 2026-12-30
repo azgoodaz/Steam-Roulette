@@ -1,3 +1,4 @@
+import { startSnowDay } from './snowday.js';
 import { applyTheme } from './themes.js';
 import { playerCount, fetchLibrary, smallCapsule, signIn } from './steam.js';
 
@@ -14,6 +15,8 @@ const state = {
   theme: 'purple',
   vision: '',
   history: [],
+  snowDay: false,
+  locked: false,
   pending: null, // spun game not yet played, ignored or skipped
   mystery: true,
   hideSpin: false,
@@ -22,7 +25,7 @@ const state = {
     { name: 'Completed Single Player', enabled: false, games: [] },
     { name: 'Fun Games', enabled: true, games: [] }
   ],
-  ...await chrome.storage.local.get(['games', 'ignored', 'collections', 'stats', 'mystery', 'spins', 'hideSpin', 'hideFinder', 'pending', 'filter', 'theme', 'vision', 'history'])
+  ...await chrome.storage.local.get(['games', 'ignored', 'collections', 'stats', 'mystery', 'spins', 'hideSpin', 'hideFinder', 'pending', 'filter', 'theme', 'vision', 'history', 'snowDay', 'locked'])
 };
 let current = null, spinning = false, turn = 0, fromSpin = false, slicesShown = [];
 const JOKES = [
@@ -120,7 +123,7 @@ function draw(slices) {
 }
 
 function spin() {
-  if (spinning) return;
+  if (spinning || state.locked) return;
   let pool = eligible().filter(g => !rerolled.has(g.id));
   if (!pool.length) { rerolled.clear(); pool = eligible(); }
   if (!pool.length) return say('Nothing to spin. Sync your library, change the filter or switch a collection on.');
@@ -149,6 +152,7 @@ function spin() {
 }
 
 async function show(game, spun = false) {
+  if (state.locked) return;
   current = game;
   fromSpin = spun;
   if (spun) {
@@ -205,8 +209,15 @@ async function sync() {
   say('Syncing…');
   $('sync').classList.add('busy');
   const turned = new Promise(done => setTimeout(done, 800)); // at least one full turn
-  try { state.games = await fetchLibrary(settings); changed(); }
-  catch (err) { say(err.message); }
+  try {
+    state.games = await fetchLibrary(settings);
+    state.locked = false;
+    changed();
+  } catch (err) {
+    if (err.private) { state.locked = true; state.pending = null; save(); }
+    say(err.message);
+  }
+  applyLock();
   await turned;
   $('sync').classList.remove('busy');
   $('sync').disabled = $('saveDev').disabled = false;
@@ -238,6 +249,9 @@ $('forget').onclick = async () => {
   settings = {};
   $('key').value = $('steamid').value = '';
   await chrome.storage.local.remove('settings');
+  state.locked = false;
+  save();
+  applyLock();
   updateAuth();
   say('Key and SteamID64 removed.');
 };
@@ -409,7 +423,7 @@ $('checkUpdate').onclick = async () => {
     const url = zip?.browser_download_url ?? release.html_url;
     if (!url.startsWith(`https://github.com/${REPO}/`)) throw new Error('unexpected download address');
     Object.assign($('download'), { href: url, textContent: `Download ${latest}`, hidden: false });
-    note(`Version ${latest} is available. Copy its files over your extension folder, then click Reload on chrome://extensions.`);
+    note(`Version ${latest} is available. Copy its files over your extension folder, then reload the extension.`);
   } catch (err) {
     note(`Couldn’t check for updates: ${err.message}`);
   } finally {
@@ -429,7 +443,7 @@ function settle() {
 }
 // Closing can't be saved reliably, so a result left unanswered is counted on the next open.
 // Skip this while another roulette page is open, as that result may still be on screen.
-if (state.pending != null && (await chrome.runtime.getContexts({ contextTypes: ['TAB', 'POPUP'] })).length <= 1) {
+if (state.pending != null && chrome.extension.getViews().filter(v => v.location.pathname === '/app.html').length <= 1) {
   settle();
   save();
 }
@@ -482,6 +496,7 @@ function setLook() {
   state.vision = $('vision').value;
   $('theme').disabled = Boolean(state.vision);
   theme = applyTheme(state.theme, state.vision);
+  showSnowRow();
   draw(slicesShown);
 }
 $('theme').value = state.theme;
@@ -525,8 +540,8 @@ const markFilter = () => document.querySelector('.filter').classList.toggle('act
 $('filter').addEventListener('change', markFilter);
 markFilter();
 
-// Pop-up settings: icon tabs with short labels, and an X to close
-if (isPopup) {
+// Settings: icon tabs with short labels, and an X to close
+{
   const ICONS = {
     tabAbout: ['About', 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 11v6M12 7v1'],
     tabCollections: ['Collections', 'M4 6h16M4 12h16M4 18h10'],
@@ -541,3 +556,28 @@ if (isPopup) {
   $('close').textContent = '✕';
   $('close').ariaLabel = 'Close settings';
 }
+
+const winterOn = () => state.theme === 'winter' && !state.vision;
+function showSnowRow() { $('snowRow').hidden = !winterOn(); }
+showSnowRow();
+$('snowDay').checked = state.snowDay;
+$('snowDay').onchange = () => { state.snowDay = $('snowDay').checked; save(); };
+startSnowDay(() => state.snowDay && winterOn(), () => spinning || Boolean(document.querySelector('dialog[open]')));
+
+// Nothing that uses the library works while it is private
+function applyLock() {
+  const locked = state.locked;
+  for (const id of ['spin', 'wheelButton', 'search', 'historyButton']) $(id).disabled = locked;
+  $('privateNote').hidden = !locked;
+  $('placeholder').textContent = locked ? 'This library is private. See Settings > Developer.' : 'Spin the wheel to find your next game.';
+  if (!locked) return;
+  $('result').hidden = true;
+  $('search').value = '';
+  $('matches').replaceChildren();
+  current = null;
+}
+applyLock();
+if (state.locked) say('Game details are private. See Settings > Developer for the fix.');
+$('openSettings').addEventListener('click', () => {
+  if (state.locked) document.querySelector('[data-tab=tabDev]').click();
+});

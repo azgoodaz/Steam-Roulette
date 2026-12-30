@@ -1,25 +1,35 @@
 # Steam Roulette
 
-Steam users have a lot of games, but no where to start. Why not have a wheel choose for you?
+Spin a wheel to pick something from your Steam library.
 
-Steps:
+## Install on Chrome or Edge
+1. Unzip the download.
+2. Open `chrome://extensions` (Edge: `edge://extensions`) and turn on Developer mode.
+3. Click **Load unpacked** and choose the `steam-roulette` folder.
 
-1. Unzip, open chrome://extensions, turn on Developer mode.
-2. Click "Load unpacked" and pick the steam-roulette folder.
-3. Click the extension icon, sign in on Steam, then "Sync library".
-   
-Once extension is added and if you want to update this extension again, download the newest release, unzip it, replace old files, go to 'Manage Extensions' > Find 'Steam Roulette' > Press 'Reload' 
+## Install on Firefox (140 or newer, desktop)
+1. Unzip the download.
+2. Open `about:debugging#/runtime/this-firefox`.
+3. Click **Load Temporary Add-on** and choose `manifest.json` inside the folder.
 
-![Example / Preview](https://i.imgur.com/58cdXTJ.png "Example / Preview")
+A temporary add-on is removed when Firefox closes, and its data may go with it.
+Export your collections first (Settings > Import/export).
 
-## Steam key
-Settings > Developer. Key + SteamID64 syncs that account; key alone uses the signed-in account.
+If syncing fails, open `about:addons` > Steam Roulette > Permissions and allow
+access to the Steam sites.
 
-Sign-in uses the web token from your Steam store session. This is not an
-officially supported Steam API, so Valve could change it. The token is not saved.
+### Permanent Firefox install
+Firefox only installs signed add-ons. Submit `steam-roulette-firefox.zip` at
+https://addons.mozilla.org/developers/ and choose either a public listing or
+self-distribution (you get a signed `.xpi` to share).
 
------
+## Set up
+1. Get a key at https://steamcommunity.com/dev/apikey
+2. In Settings > Developer, enter your key and SteamID64 (or use **Sign in through Steam**).
+3. The Steam account's **Game details** must be Public unless the key is its own.
 
-Enjoy the extension? Star it.
+Never commit your key to this repository.
 
-If you'd like to contribute to this, feel free to fork it, list your changes and I can update it.
+## Moving between browsers
+Data is not shared. Export in one browser and import in the other. Your key is
+not included in the export, so enter it again.

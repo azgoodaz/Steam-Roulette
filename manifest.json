@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Steam Roulette",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Spin a wheel to pick something from your Steam library.",
   "permissions": [
     "storage",
@@ -13,7 +13,10 @@
     "https://steamcommunity.com/openid/*"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "scripts": [
+      "background.js"
+    ]
   },
   "action": {
     "default_title": "Open Steam Roulette",
@@ -29,5 +32,17 @@
     "32": "icon32.png",
     "48": "icon48.png",
     "128": "icon128.png"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "steam-roulette@azgoodaz",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "authenticationInfo",
+          "personallyIdentifyingInfo"
+        ]
+      }
+    }
   }
 }
