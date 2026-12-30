@@ -210,7 +210,7 @@ async function sync() {
   $('sync').classList.add('busy');
   const turned = new Promise(done => setTimeout(done, 800)); // at least one full turn
   try {
-    state.games = await fetchLibrary(settings);
+    state.games = await fetchLibrary(settings, state.games);
     state.locked = false;
     changed();
   } catch (err) {

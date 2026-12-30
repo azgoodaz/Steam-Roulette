@@ -29,7 +29,7 @@ function idFromToken(token) {
 }
 
 // With a key: use the typed SteamID64, or the signed-in one. Without: use the sign-in token.
-export async function fetchLibrary({ key = '', steamid = '' } = {}) {
+export async function fetchLibrary({ key = '', steamid = '' } = {}, known = []) {
   let token = null;
   if (!(key && steamid)) {
     try { token = await getToken(); }
@@ -39,18 +39,28 @@ export async function fetchLibrary({ key = '', steamid = '' } = {}) {
     }
   }
   const id = key && steamid ? steamid : idFromToken(token);
-  const query = new URLSearchParams({
-    ...(key ? { key } : { access_token: token }),
-    steamid: id, include_appinfo: 1, include_played_free_games: 1
-  });
-  const data = await getJSON(`${API}/IPlayerService/GetOwnedGames/v1/?${query}`);
-  const games = data?.response?.games;
-  // A private library comes back as an empty response, with no game_count at all
-  if (!games && data?.response?.game_count === undefined) {
-    throw Object.assign(new Error('Game details are private. See Settings > Developer for the fix.'), { private: true });
+  async function request(names) {
+    const query = new URLSearchParams({
+      ...(key ? { key } : { access_token: token }),
+      steamid: id, include_appinfo: names, include_played_free_games: 1
+    });
+    const data = await getJSON(`${API}/IPlayerService/GetOwnedGames/v1/?${query}`);
+    const games = data?.response?.games;
+    // A private library comes back as an empty response, with no game_count at all
+    if (!games && data?.response?.game_count === undefined) {
+      throw Object.assign(new Error('Game details are private. See Settings > Developer for the fix.'), { private: true });
+    }
+    if (!games?.length) throw new Error('This account has no games.');
+    return games;
   }
-  if (!games?.length) throw new Error('This account has no games.');
-  return games.map(g => ({ id: g.appid, name: g.name, minutes: g.playtime_forever }))
+  // Light check first (IDs and hours only). Names are downloaded only if the games changed.
+  if (known.length) {
+    const minutes = new Map((await request(0)).map(g => [g.appid, g.playtime_forever]));
+    if (minutes.size === known.length && known.every(g => minutes.has(g.id))) {
+      return known.map(g => ({ ...g, minutes: minutes.get(g.id) }));
+    }
+  }
+  return (await request(1)).map(g => ({ id: g.appid, name: g.name, minutes: g.playtime_forever }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
