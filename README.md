@@ -1,11 +1,15 @@
 # Steam Roulette
 
-Spin a wheel to pick something from your Steam library.
+Steam users have a lot of games, but no where to start. Why not have a wheel choose for you?
+
+![Example / Preview](https://i.imgur.com/58cdXTJ.png "Example / Preview")
 
 ## Install on Chrome or Edge
 1. Unzip the download.
 2. Open `chrome://extensions` (Edge: `edge://extensions`) and turn on Developer mode.
 3. Click **Load unpacked** and choose the `steam-roulette` folder.
+
+Once extension is added and if you want to update this extension again, download the newest release, unzip it, replace old files, go to 'Manage Extensions' > Find 'Steam Roulette' > Press 'Reload' 
 
 ## Install on Firefox (140 or newer, desktop)
 1. Unzip the download.
@@ -15,8 +19,7 @@ Spin a wheel to pick something from your Steam library.
 A temporary add-on is removed when Firefox closes, and its data may go with it.
 Export your collections first (Settings > Import/export).
 
-If syncing fails, open `about:addons` > Steam Roulette > Permissions and allow
-access to the Steam sites.
+If syncing fails, open `about:addons` > Steam Roulette > Permissions and allow access to the Steam sites.
 
 ### Permanent Firefox install
 Firefox only installs signed add-ons. Submit `steam-roulette-firefox.zip` at
@@ -31,5 +34,10 @@ self-distribution (you get a signed `.xpi` to share).
 Never commit your key to this repository.
 
 ## Moving between browsers
-Data is not shared. Export in one browser and import in the other. Your key is
-not included in the export, so enter it again.
+Data is not shared. Export in one browser and import in the other. Your key is not included in the export, so enter it again.
+
+-----
+
+Enjoy the extension? Star it.
+
+If you'd like to contribute to this, feel free to fork it, list your changes and I can update it.
