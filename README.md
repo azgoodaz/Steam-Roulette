@@ -2,7 +2,7 @@
 
 Steam users have a lot of games, but no where to start. Why not have a wheel choose for you?
 
-![Example / Preview](https://i.imgur.com/58cdXTJ.png "Example / Preview")
+![Example / Preview](https://i.imgur.com/94JJHVu.png "Example / Preview")
 
 ## Install on Chrome or Edge
 1. Unzip the download.
