@@ -16,6 +16,8 @@ const state = {
   vision: '',
   history: [],
   snowDay: false,
+  syncedAt: 0,
+  autoSync: false,
   locked: false,
   pending: null, // spun game not yet played, ignored or skipped
   mystery: true,
@@ -25,7 +27,7 @@ const state = {
     { name: 'Completed Single Player', enabled: false, games: [] },
     { name: 'Fun Games', enabled: true, games: [] }
   ],
-  ...await chrome.storage.local.get(['games', 'ignored', 'collections', 'stats', 'mystery', 'spins', 'hideSpin', 'hideFinder', 'pending', 'filter', 'theme', 'vision', 'history', 'snowDay', 'locked'])
+  ...await chrome.storage.local.get(['games', 'ignored', 'collections', 'stats', 'mystery', 'spins', 'hideSpin', 'hideFinder', 'pending', 'filter', 'theme', 'vision', 'history', 'snowDay', 'locked', 'syncedAt', 'autoSync'])
 };
 let current = null, spinning = false, turn = 0, fromSpin = false, slicesShown = [];
 const JOKES = [
@@ -51,10 +53,10 @@ let fade;
 const say = text => {
   clearTimeout(fade);
   $('status').textContent = $('dialogStatus').textContent = text;
-  if (/^(Stats reset|Collections imported|Key and SteamID64 removed|Saved)/.test(text)) {
+  if (/^(Stats reset|Collections imported|Key and SteamID64 removed|Saved|\d+ new game)/.test(text)) {
     fade = setTimeout(() => {
       $('dialogStatus').textContent = '';
-      $('status').textContent = `${eligible().length} games in the roulette.`;
+      $('status').textContent = countLine();
     }, 4000);
   }
 };
@@ -202,7 +204,7 @@ function render() {
   renderMember();
 }
 
-function changed() { save(); render(); say(`${eligible().length} games in the roulette.`); }
+function changed() { save(); render(); say(countLine()); }
 
 async function sync() {
   $('sync').disabled = $('saveDev').disabled = true;
@@ -210,9 +212,16 @@ async function sync() {
   $('sync').classList.add('busy');
   const turned = new Promise(done => setTimeout(done, 800)); // at least one full turn
   try {
+    const before = new Map(state.games.map(g => [g.id, g.minutes]));
     state.games = await fetchLibrary(settings, state.games);
     state.locked = false;
+    state.syncedAt = Date.now();
     changed();
+    const added = state.games.filter(g => !before.has(g.id)).length;
+    const played = state.games.filter(g => before.has(g.id) && g.minutes > before.get(g.id)).length;
+    const games = n => n === 1 ? 'game' : 'games';
+    say(`${added} new ${games(added)} added. ${played} ${games(played)} with updated playtime.`);
+    showSynced();
   } catch (err) {
     if (err.private) { state.locked = true; state.pending = null; save(); }
     say(err.message);
@@ -333,7 +342,7 @@ $('file').onchange = async () => {
 };
 
 render();
-say(state.games.length ? `${eligible().length} games in the roulette.` : 'Sign in through Steam and add a key in Settings, then sync your library.');
+say(state.games.length ? countLine() : 'Sign in through Steam and add a key in Settings, then sync your library.');
 
 function renderAbout() {
   const entries = Object.entries(state.stats);
@@ -581,3 +590,29 @@ if (state.locked) say('Game details are private. See Settings > Developer for th
 $('openSettings').addEventListener('click', () => {
   if (state.locked) document.querySelector('[data-tab=tabDev]').click();
 });
+
+function syncedAgo() {
+  if (!state.syncedAt) return '';
+  const mins = Math.floor((Date.now() - state.syncedAt) / 60000);
+  const unit = (n, name) => `${n} ${name}${n === 1 ? '' : 's'} ago`;
+  if (mins < 1) return 'Synced just now';
+  if (mins < 60) return `Synced ${unit(mins, 'minute')}`;
+  if (mins < 1440) return `Synced ${unit(Math.floor(mins / 60), 'hour')}`;
+  return `Synced ${unit(Math.floor(mins / 1440), 'day')}`;
+}
+function countLine() {
+  const synced = syncedAgo();
+  return `${eligible().length} games in the roulette.${synced ? ` ${synced}.` : ''}`;
+}
+// Keeps the time current on screen and in the sync button's hover text
+function showSynced() {
+  $('sync').title = syncedAgo() ? `Sync library. ${syncedAgo()}` : 'Sync library';
+  if ($('status').textContent.includes('in the roulette')) $('status').textContent = countLine();
+}
+showSynced();
+setInterval(showSynced, 30000);
+
+$('autoSync').checked = state.autoSync;
+$('autoSync').onchange = () => { state.autoSync = $('autoSync').checked; save(); };
+// Only once set up, and not again if the last sync was moments ago
+if (state.autoSync && (settings.key || state.games.length) && Date.now() - state.syncedAt > 5 * 60000) sync();
