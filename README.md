@@ -1,4 +1,5 @@
-# Steam Roulette
+<div align="center">
+<h1>Steam Roulette</h1>
 
 Steam users have a lot of games, but no where to start. Why not have a wheel choose for you?
 
@@ -10,27 +11,32 @@ Steam users have a lot of games, but no where to start. Why not have a wheel cho
 
 ![Example / Preview](https://i.imgur.com/94JJHVu.png "Example / Preview")
 
-## Install on Chrome or Edge
-1. Unzip the download.
-2. Open `chrome://extensions` (Edge: `edge://extensions`) and turn on Developer mode.
-3. Click **Load unpacked** and choose the `steam-roulette` folder.
+</div>
 
-Once extension is added and if you want to update this extension again, download the newest release, unzip it, replace old files, go to 'Manage Extensions' > Find 'Steam Roulette' > Press 'Reload' 
+## Install
 
-## Install on Firefox (140 or newer, desktop)
-1. Unzip the download.
-2. Open `about:debugging#/runtime/this-firefox`.
-3. Click **Load Temporary Add-on** and choose `manifest.json` inside the folder.
+**Chrome and Edge**
 
-A temporary add-on is removed when Firefox closes, and its data may go with it.
-Export your collections first (Settings > Import/export).
+1. Download the newest zip from [**Releases**](https://github.com/azgoodaz/Steam-Roulette/releases/latest) and unzip it.
+2. Open `chrome://extensions` (Edge: `edge://extensions`) and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the unzipped folder that contains `manifest.json`.
+4. Optional: pin the extension to your toolbar so the popup is one click away.
 
-If syncing fails, open `about:addons` > Steam Roulette > Permissions and allow access to the Steam sites.
+<details>
+<summary><b>Firefox (Developer Edition)</b></summary>
 
-### Permanent Firefox install
-Firefox only installs signed add-ons. Submit `steam-roulette-firefox.zip` at
-https://addons.mozilla.org/developers/ and choose either a public listing or
-self-distribution (you get a signed `.xpi` to share).
+<br>
+
+Firefox has its own package, `steam-roulette-firefox.zip`, in the release.
+
+1. Unzip it somewhere you'll keep it.
+2. Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and choose `manifest.json` from that folder.
+3. Open `about:addons`, select the extension, and under **Permissions** allow access to the Twitch and Kick sites. The popup also shows an **Allow access** button if this is missing.
+4. In [Setup](#setup), the redirect address Firefox shows is **different from Chrome's**. Add it to your Twitch app as well (an app can have several).
+
+A temporary add-on is removed when Firefox closes. To keep it, set `xpinstall.signatures.required` to `false` in `about:config` (Developer Edition only), then install the zip from the gear menu in `about:addons`.
+
+</details>
 
 ## Set up
 1. Get a key at https://steamcommunity.com/dev/apikey
@@ -42,8 +48,19 @@ Never commit your key to this repository.
 ## Moving between browsers
 Data is not shared. Export in one browser and import in the other. Your key is not included in the export, so enter it again.
 
+## Updating
+
+**Settings → General → Check for updates** looks at the latest release, only when you click. If a newer version exists, press **Update now**, then choose the extension's folder when asked; the files are replaced and the extension reloads. Your settings, favorites and corrections are kept. (Chrome and Edge only; Firefox shows the release and the zip instead.)
+
+Prefer to do it by hand? Download the newest release, unzip it over the old files, then go to `chrome://extensions`, find **Steam Roulette**, and press **Reload**.
+
+## Privacy and permissions
+
+Everything stays in your browser. Your keys, logins, favorites and settings are stored locally, and the extension talks only to Twitch and Kick (plus GitHub, and only when you press **Update now**). Nothing is sent to the developer or anyone else.
+
 -----
 
-Enjoy the extension? Star it.
-
-If you'd like to contribute to this, feel free to fork it, list your changes and I can update it.
+<div align="center">
+Enjoy the extension? Give it a ⭐ star.
+Want to contribute? Fork it, list your changes, and open a pull request.
+</div>
