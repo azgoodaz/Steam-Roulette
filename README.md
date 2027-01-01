@@ -56,7 +56,7 @@ Prefer to do it by hand? Download the newest release, unzip it over the old file
 
 ## Privacy and permissions
 
-Everything stays in your browser. Your keys, logins, favorites and settings are stored locally, and the extension talks only to Twitch and Kick (plus GitHub, and only when you press **Update now**). Nothing is sent to the developer or anyone else.
+Everything stays in your browser. Your keys, logins, favorites and settings are stored locally, and the extension talks only to Steam (plus GitHub, and only when you press **Update now**). Nothing is sent to the developer or anyone else.
 
 -----
 
