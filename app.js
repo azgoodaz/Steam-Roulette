@@ -601,13 +601,11 @@ function syncedAgo() {
   return `Synced ${unit(Math.floor(mins / 1440), 'day')}`;
 }
 function countLine() {
-  const synced = syncedAgo();
-  return `${eligible().length} games in the roulette.${synced ? ` ${synced}.` : ''}`;
+  return `${eligible().length} games in the roulette.`;
 }
-// Keeps the time current on screen and in the sync button's hover text
+// Keeps the time current in the sync button's hover text
 function showSynced() {
   $('sync').title = syncedAgo() ? `Sync library. ${syncedAgo()}` : 'Sync library';
-  if ($('status').textContent.includes('in the roulette')) $('status').textContent = countLine();
 }
 showSynced();
 setInterval(showSynced, 30000);
