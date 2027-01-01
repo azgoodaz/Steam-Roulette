@@ -2,6 +2,12 @@
 
 Steam users have a lot of games, but no where to start. Why not have a wheel choose for you?
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Edge-Supported-0078D7?logo=microsoftedge&logoColor=white" />
+  <img src="https://img.shields.io/badge/Chrome-Supported-4285F4?logo=googlechrome&logoColor=white" />
+  <img src="https://img.shields.io/badge/Firefox-Supported-FF7139?logo=firefoxbrowser&logoColor=white" />
+</p>
+
 ![Example / Preview](https://i.imgur.com/94JJHVu.png "Example / Preview")
 
 ## Install on Chrome or Edge
